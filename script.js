@@ -30,6 +30,8 @@ window.addEventListener("DOMContentLoaded", async function () {
   let loaded = false;
   let locationConfirmed = false;
 
+  orderInput.focus()
+
   async function getSheetUrl() {
     try {
       const response = await fetch("base.json");
@@ -106,6 +108,15 @@ window.addEventListener("DOMContentLoaded", async function () {
       .toUpperCase();
   }
 
+  orderInput.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault(); // evita comportamento padrão
+      searchOrder();          // executa a busca
+    }
+  });
+
+
+
   function findOrderRows(orderNumber) {
     const normalizedOrder = normalize(orderNumber);
 
@@ -149,31 +160,31 @@ window.addEventListener("DOMContentLoaded", async function () {
 
   function hideErrorPopup() {
 
-  errorPopup.classList.remove("active");
+    errorPopup.classList.remove("active");
 
-  errorPopup.setAttribute("aria-hidden", "true");
+    errorPopup.setAttribute("aria-hidden", "true");
 
-  setTimeout(() => {
+    setTimeout(() => {
 
-    // Tela de busca
-    if (searchScreen.style.display !== "none") {
+      // Tela de busca
+      if (searchScreen.style.display !== "none") {
 
-      orderInput.focus();
-      return;
-    }
+        orderInput.focus();
+        return;
+      }
 
-    // Tela de separação
-    if (!locationConfirmed) {
+      // Tela de separação
+      if (!locationConfirmed) {
 
-      resultLocation.focus();
+        resultLocation.focus();
 
-    } else {
+      } else {
 
-      resultSku.focus();
-    }
+        resultSku.focus();
+      }
 
-  }, 50);
-}
+    }, 50);
+  }
 
   function showSuccessPopup(message) {
     successPopupMessage.textContent = message;

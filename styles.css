@@ -177,11 +177,12 @@ code {
   padding: 10px 20px;
   border: none;
   border-radius: 8px;
-  background: #0393be;
+  background: #01b2f8;
   color: white;
   font-weight: bold;
   cursor: pointer;
   font-size: 16px;
+  width: 70%;
 }
 
 #cls_icon{
