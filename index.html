@@ -13,7 +13,7 @@
 
 <body class="home-screen">
   
-  <main class="home-container">
+  <main id="homeContainer" class="home-container">
 
     <div id="errorPopup" class="popup" aria-hidden="true">
       <div class="popup-content">
@@ -29,8 +29,8 @@
       <button id="searchBtn" class="home-button">Separar</button>
     </section>
 
-    <section id="resultScreen" class="home-content" style="display: none;">
-      <div style="display: grid; gap: 20px;">
+    <section id="resultScreen" class="home-content result-screen" style="display: none;">
+      <div class="result-layout">
         <div
           style="display: flex; justify-content: space-between; align-items: center; padding: 16px 18px; border-radius: 22px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255,255,255,0.14);">
           <div>
@@ -43,6 +43,7 @@
         <div>
           <span style="display: block; color: #94a3b8; font-size: 0.95rem; margin-bottom: 10px;">Localização</span>
           <input id="resultLocation" type="text" placeholder="Carregando localização..." autocomplete="off" />
+          <strong id="confirmedLocation" class="confirmed-location" style="display: none;" aria-live="polite"></strong>
         </div>
 
         <div id="itemContainer" style="display: none;">

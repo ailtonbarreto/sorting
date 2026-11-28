@@ -5,9 +5,11 @@ window.addEventListener("DOMContentLoaded", async function () {
   const backBtn = document.getElementById("backBtn");
   const searchScreen = document.getElementById("searchScreen");
   const resultScreen = document.getElementById("resultScreen");
+  const homeContainer = document.getElementById("homeContainer");
   const resultOrder = document.getElementById("resultOrder");
   const resultProgress = document.getElementById("resultProgress");
   const resultLocation = document.getElementById("resultLocation");
+  const confirmedLocation = document.getElementById("confirmedLocation");
   const resultSku = document.getElementById("resultSku");
   const itemContainer = document.getElementById("itemContainer");
 
@@ -136,6 +138,9 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultLocation.value = "";
     resultLocation.placeholder =
       row[locationKey] || "Endereço não informado";
+    resultLocation.style.display = "block";
+    confirmedLocation.style.display = "none";
+    confirmedLocation.textContent = "";
 
     resultSku.value = "";
     resultSku.placeholder =
@@ -262,6 +267,11 @@ window.addEventListener("DOMContentLoaded", async function () {
 
     locationConfirmed = true;
 
+    const row = currentOrderRows[currentIndex];
+    confirmedLocation.textContent = row[locationKey] || "Endereço não informado";
+    resultLocation.style.display = "none";
+    confirmedLocation.style.display = "block";
+
     itemContainer.style.display = "block";
 
     nextBtn.textContent =
@@ -299,6 +309,7 @@ window.addEventListener("DOMContentLoaded", async function () {
     searchScreen.style.display = "none";
 
     resultScreen.style.display = "block";
+    homeContainer.classList.add("result-active");
 
     updateResultScreen();
 
@@ -310,6 +321,7 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultScreen.style.display = "none";
 
     searchScreen.style.display = "block";
+    homeContainer.classList.remove("result-active");
 
     orderInput.focus();
   }
