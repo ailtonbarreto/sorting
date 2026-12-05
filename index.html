@@ -23,10 +23,10 @@
       </div>
     </div>
 
-    <section id="searchScreen" class="home-content">
-      <h1>Pedido</h1>
-      <input id="orderInput" type="text" placeholder="Digite o número do pedido" aria-label="Número do pedido" />
-      <button id="searchBtn" class="home-button">Separar</button>
+    <section id="searchScreen" class="home-content order-list-screen">
+      <h1>Pedidos em separação</h1>
+      <div id="orderList" class="order-grid" aria-label="Pedidos disponíveis para separação"></div>
+      <p id="ordersStatus" class="orders-status" aria-live="polite" tabindex="-1">Carregando pedidos...</p>
     </section>
 
     <section id="resultScreen" class="home-content result-screen" style="display: none;">
@@ -48,11 +48,12 @@
 
         <div id="itemContainer" style="display: none;">
           <span style="display: block; color: #94a3b8; font-size: 0.95rem; margin-bottom: 10px;">Item</span>
+          <strong id="resultQuantity" style="display: block; color: white; margin-bottom: 10px;">Qtd. a separar: 0</strong>
           <input id="resultSku" type="text" placeholder="Carregando item..." autocomplete="off" />
         </div>
 
         <button id="nextBtn" class="home-button">Separar</button>
-        <button id="backBtn" class="btn btn-secondary" onclick="window.location.reload();">Voltar</button>
+        <button id="backBtn" class="btn btn-secondary">Voltar</button>
       </div>
     </section>
     <div id="successPopup" class="popup-overlay" aria-hidden="true">

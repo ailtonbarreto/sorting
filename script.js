@@ -1,6 +1,6 @@
 window.addEventListener("DOMContentLoaded", async function () {
-  const orderInput = document.getElementById("orderInput");
-  const searchBtn = document.getElementById("searchBtn");
+  const orderList = document.getElementById("orderList");
+  const ordersStatus = document.getElementById("ordersStatus");
   const nextBtn = document.getElementById("nextBtn");
   const backBtn = document.getElementById("backBtn");
   const searchScreen = document.getElementById("searchScreen");
@@ -11,6 +11,7 @@ window.addEventListener("DOMContentLoaded", async function () {
   const resultLocation = document.getElementById("resultLocation");
   const confirmedLocation = document.getElementById("confirmedLocation");
   const resultSku = document.getElementById("resultSku");
+  const resultQuantity = document.getElementById("resultQuantity");
   const itemContainer = document.getElementById("itemContainer");
 
   const successPopup = document.getElementById("successPopup");
@@ -23,84 +24,48 @@ window.addEventListener("DOMContentLoaded", async function () {
 
   const orderKey = "PEDIDO";
   const skuKey = "SKU";
+  const quantityKey = "QTD";
   const locationKey = "LOCALIZACAO";
 
-  let headers = [];
   let tableData = [];
   let currentOrderRows = [];
   let currentIndex = 0;
-  let loaded = false;
+  let currentRowCompletedQuantity = 0;
+  let totalOrderQuantity = 0;
+  let completedQuantity = 0;
   let locationConfirmed = false;
 
-  orderInput.focus()
-
-  async function getSheetUrl() {
+  async function loadApiData() {
     try {
-      const response = await fetch("base.json");
+      const configResponse = await fetch("base.json");
+
+      if (!configResponse.ok) {
+        throw new Error(`Erro ao carregar a configuração da API: ${configResponse.statusText}`);
+      }
+
+      const config = await configResponse.json();
+      if (typeof config.apiUrl !== "string" || !config.apiUrl.trim()) {
+        throw new Error("A URL da API não está configurada em base.json.");
+      }
+
+      const response = await fetch(config.apiUrl);
 
       if (!response.ok) {
-        throw new Error(`Erro ao carregar JSON: ${response.statusText}`);
+        throw new Error(`Erro ao consultar a API: ${response.status} ${response.statusText}`);
       }
 
       const data = await response.json();
-      return data.sheetUrl;
-
-    } catch (error) {
-      console.error(`Erro ao obter URL da planilha: ${error.message}`);
-      alert("Erro ao carregar a configuração da planilha.");
-      return null;
-    }
-  }
-
-  function parseCsv(csvData) {
-    return csvData
-      .split(/\r?\n/)
-      .filter((row) => row.trim() !== "")
-      .map((row) =>
-        row
-          .split(/,(?=(?:(?:[^"]*"[^"]*")*[^"]*$))/)
-          .map((cell) => cell.replace(/^"|"$/g, "").trim())
-      );
-  }
-
-  async function loadExcelData() {
-    try {
-      const fileUrl = await getSheetUrl();
-
-      if (!fileUrl) return;
-
-      const response = await fetch(fileUrl);
-
-      if (!response.ok) {
-        throw new Error(`Erro ao baixar a planilha: ${response.statusText}`);
+      if (!Array.isArray(data)) {
+        throw new Error("A resposta da API deve ser um array JSON.");
       }
 
-      const csvData = await response.text();
-      const rows = parseCsv(csvData);
-
-      if (rows.length === 0) {
-        throw new Error("O CSV está vazio ou inválido.");
-      }
-
-      headers = rows
-        .shift()
-        .map((header) => header.toUpperCase().trim());
-
-      tableData = rows.map((row) =>
-        Object.fromEntries(
-          headers.map((header, index) => [
-            header,
-            row[index] || ""
-          ])
-        )
-      );
-
-      loaded = true;
+      tableData = data;
+      renderOrderCards();
 
     } catch (error) {
-      console.error(`Erro ao carregar os dados: ${error.message}`);
-      alert("Erro ao carregar os dados da planilha.");
-      loaded = false;
+      console.error("Erro ao carregar os dados da API:", error);
+      alert("Erro ao carregar os dados da API.");
+      ordersStatus.textContent = "Não foi possível carregar os pedidos.";
     }
   }
 
@@ -110,21 +75,23 @@ window.addEventListener("DOMContentLoaded", async function () {
       .toUpperCase();
   }
 
-  orderInput.addEventListener("keydown", function (event) {
-    if (event.key === "Enter") {
-      event.preventDefault(); // evita comportamento padrão
-      searchOrder();          // executa a busca
-    }
-  });
-
-
-
   function findOrderRows(orderNumber) {
     const normalizedOrder = normalize(orderNumber);
-
-    return tableData.filter(
+    const orderRows = tableData.filter(
       (row) => normalize(row[orderKey]) === normalizedOrder
     );
+
+    if (orderRows.some((row) =>
+      row[quantityKey] === null ||
+      row[quantityKey] === undefined ||
+      String(row[quantityKey]).trim() === "" ||
+      !Number.isInteger(Number(row[quantityKey])) ||
+      Number(row[quantityKey]) < 1
+    )) {
+      throw new Error("A quantidade dos itens deve ser um número inteiro maior que zero.");
+    }
+
+    return orderRows;
   }
 
   function updateResultScreen() {
@@ -133,7 +100,7 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultOrder.textContent = normalize(row[orderKey]);
 
     resultProgress.textContent =
-      `${currentIndex + 1}/${currentOrderRows.length}`;
+      `${completedQuantity}/${totalOrderQuantity}`;
 
     resultLocation.value = "";
     resultLocation.placeholder =
@@ -145,6 +112,8 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultSku.value = "";
     resultSku.placeholder =
       row[skuKey] || "SKU não informado";
+    currentRowCompletedQuantity = 0;
+    updateQuantityProgress(row);
 
     itemContainer.style.display = "none";
 
@@ -173,8 +142,8 @@ window.addEventListener("DOMContentLoaded", async function () {
 
       // Tela de busca
       if (searchScreen.style.display !== "none") {
-
-        orderInput.focus();
+        const firstOrderCard = orderList.querySelector(".order-card");
+        (firstOrderCard || ordersStatus).focus();
         return;
       }
 
@@ -275,16 +244,32 @@ window.addEventListener("DOMContentLoaded", async function () {
     itemContainer.style.display = "block";
 
     nextBtn.textContent =
-      currentIndex + 1 < currentOrderRows.length
-        ? "Confirmar Item"
-        : "Finalizar";
+      "Confirmar Unidade";
 
     resultSku.focus();
+  }
+
+  function updateQuantityProgress(row) {
+    resultQuantity.textContent =
+      `Qtd.: ${row[quantityKey]} | Separadas: ${currentRowCompletedQuantity}/${row[quantityKey]}`;
   }
 
   function confirmItem() {
 
     if (!validateItem()) {
+      return;
+    }
+
+    const row = currentOrderRows[currentIndex];
+    currentRowCompletedQuantity += 1;
+    completedQuantity += 1;
+    resultProgress.textContent =
+      `${completedQuantity}/${totalOrderQuantity} un.`;
+
+    if (currentRowCompletedQuantity < Number(row[quantityKey])) {
+      updateQuantityProgress(row);
+      resultSku.value = "";
+      resultSku.focus();
       return;
     }
 
@@ -305,6 +290,12 @@ window.addEventListener("DOMContentLoaded", async function () {
     currentOrderRows = rows;
 
     currentIndex = 0;
+    currentRowCompletedQuantity = 0;
+    totalOrderQuantity = rows.reduce(
+      (total, row) => total + Number(row[quantityKey]),
+      0
+    );
+    completedQuantity = 0;
 
     searchScreen.style.display = "none";
 
@@ -316,42 +307,66 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultLocation.focus();
   }
 
-  function showSearchScreen() {
+  function showOrderListScreen() {
 
     resultScreen.style.display = "none";
 
     searchScreen.style.display = "block";
     homeContainer.classList.remove("result-active");
 
-    orderInput.focus();
+    const firstOrderCard = orderList.querySelector(".order-card");
+    (firstOrderCard || ordersStatus).focus();
   }
 
-  function searchOrder() {
+  function renderOrderCards() {
+    const orders = new Map();
 
-    if (!loaded) {
-      alert("Aguarde o carregamento dos dados antes de buscar.");
+    tableData.forEach((row) => {
+      const orderNumber = normalize(row[orderKey]);
+      if (!orderNumber) {
+        return;
+      }
+
+      if (!orders.has(orderNumber)) {
+        orders.set(orderNumber, []);
+      }
+      orders.get(orderNumber).push(row);
+    });
+
+    orderList.replaceChildren();
+
+    if (orders.size === 0) {
+      ordersStatus.textContent = "Não há pedidos para separar.";
       return;
     }
 
-    const orderNumber = orderInput.value.trim();
+    ordersStatus.textContent = "";
 
-    if (!orderNumber) {
-      alert("Digite o número do pedido.");
-      return;
-    }
+    orders.forEach((rows, orderNumber) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "order-card";
+      card.setAttribute("aria-label", `Separar pedido ${orderNumber}`);
 
-    const rows = findOrderRows(orderNumber);
+      const title = document.createElement("span");
+      title.className = "order-card-number";
+      title.textContent = `Pedido ${orderNumber}`;
 
-    if (rows.length === 0) {
-      showErrorPopup(
-        "Pedido não encontrado!"
-      );
-      orderInput.value = "";
-      orderInput.focus();
-      return;
-    }
+      const details = document.createElement("span");
+      details.className = "order-card-details";
+      details.textContent = `${rows.length} ${rows.length === 1 ? "item" : "itens"} para separar`;
 
-    showResultScreen(rows);
+      card.append(title, details);
+      card.addEventListener("click", () => {
+        try {
+          showResultScreen(findOrderRows(orderNumber));
+        } catch (error) {
+          showErrorPopup(error.message);
+        }
+      });
+
+      orderList.append(card);
+    });
   }
 
   function nextItem() {
@@ -364,9 +379,8 @@ window.addEventListener("DOMContentLoaded", async function () {
     confirmItem();
   }
 
-  searchBtn.addEventListener("click", searchOrder);
-
   nextBtn.addEventListener("click", nextItem);
+  backBtn.addEventListener("click", showOrderListScreen);
 
   errorPopupClose.addEventListener("click", hideErrorPopup);
 
@@ -400,7 +414,5 @@ window.addEventListener("DOMContentLoaded", async function () {
     }
   });
 
-  orderInput.focus();
-
-  await loadExcelData();
+  await loadApiData();
 });
