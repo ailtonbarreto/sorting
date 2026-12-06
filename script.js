@@ -28,12 +28,15 @@ window.addEventListener("DOMContentLoaded", async function () {
   const locationKey = "LOCALIZACAO";
 
   let tableData = [];
+  let apiUrl = "";
   let currentOrderRows = [];
   let currentIndex = 0;
   let currentRowCompletedQuantity = 0;
   let totalOrderQuantity = 0;
   let completedQuantity = 0;
   let locationConfirmed = false;
+  let orderReadyToComplete = false;
+  let isUpdatingOrder = false;
 
   async function loadApiData() {
     try {
@@ -48,7 +51,8 @@ window.addEventListener("DOMContentLoaded", async function () {
         throw new Error("A URL da API não está configurada em base.json.");
       }
 
-      const response = await fetch(config.apiUrl);
+      apiUrl = config.apiUrl;
+      const response = await fetch(apiUrl);
 
       if (!response.ok) {
         throw new Error(`Erro ao consultar a API: ${response.status} ${response.statusText}`);
@@ -254,7 +258,46 @@ window.addEventListener("DOMContentLoaded", async function () {
       `Qtd.: ${row[quantityKey]} | Separadas: ${currentRowCompletedQuantity}/${row[quantityKey]}`;
   }
 
-  function confirmItem() {
+  async function markOrderAsSeparated() {
+    if (isUpdatingOrder) {
+      return;
+    }
+
+    isUpdatingOrder = true;
+    nextBtn.disabled = true;
+    resultSku.disabled = true;
+
+    try {
+      const orderNumber = currentOrderRows[0][orderKey];
+      const statusUrl = new URL(
+        `/pedido/${encodeURIComponent(orderNumber)}/separado`,
+        apiUrl
+      );
+      const response = await fetch(statusUrl, { method: "PATCH" });
+
+      if (!response.ok) {
+        throw new Error(
+          `Erro ao atualizar o status do pedido: ${response.status} ${response.statusText}`
+        );
+      }
+
+      showSuccessPopup("Pedido separado com sucesso!");
+    } catch (error) {
+      console.error("Erro ao atualizar o status do pedido:", error);
+      nextBtn.textContent = "Tentar novamente";
+      showErrorPopup(error.message);
+    } finally {
+      isUpdatingOrder = false;
+      nextBtn.disabled = false;
+      resultSku.disabled = false;
+    }
+  }
+
+  async function confirmItem() {
+    if (orderReadyToComplete) {
+      await markOrderAsSeparated();
+      return;
+    }
 
     if (!validateItem()) {
       return;
@@ -281,7 +324,8 @@ window.addEventListener("DOMContentLoaded", async function () {
 
     } else {
 
-      showSuccessPopup("Pedido separado com sucesso!");
+      orderReadyToComplete = true;
+      await markOrderAsSeparated();
     }
   }
 
@@ -296,6 +340,7 @@ window.addEventListener("DOMContentLoaded", async function () {
       0
     );
     completedQuantity = 0;
+    orderReadyToComplete = false;
 
     searchScreen.style.display = "none";
 
@@ -369,14 +414,14 @@ window.addEventListener("DOMContentLoaded", async function () {
     });
   }
 
-  function nextItem() {
+  async function nextItem() {
 
     if (!locationConfirmed) {
       confirmLocation();
       return;
     }
 
-    confirmItem();
+    await confirmItem();
   }
 
   nextBtn.addEventListener("click", nextItem);
