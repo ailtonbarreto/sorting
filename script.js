@@ -11,8 +11,8 @@ window.addEventListener("DOMContentLoaded", async function () {
   const resultLocation = document.getElementById("resultLocation");
   const confirmedLocation = document.getElementById("confirmedLocation");
   const resultSku = document.getElementById("resultSku");
-  const resultQuantity = document.getElementById("resultQuantity");
   const itemContainer = document.getElementById("itemContainer");
+  const loadingOverlay = document.getElementById("loadingOverlay");
 
   const successPopup = document.getElementById("successPopup");
   const successPopupMessage = document.getElementById("successPopupMessage");
@@ -117,7 +117,6 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultSku.placeholder =
       row[skuKey] || "SKU não informado";
     currentRowCompletedQuantity = 0;
-    updateQuantityProgress(row);
 
     itemContainer.style.display = "none";
 
@@ -253,11 +252,6 @@ window.addEventListener("DOMContentLoaded", async function () {
     resultSku.focus();
   }
 
-  function updateQuantityProgress(row) {
-    resultQuantity.textContent =
-      `Qtd.: ${row[quantityKey]} | Separadas: ${currentRowCompletedQuantity}/${row[quantityKey]}`;
-  }
-
   async function markOrderAsSeparated() {
     if (isUpdatingOrder) {
       return;
@@ -266,6 +260,8 @@ window.addEventListener("DOMContentLoaded", async function () {
     isUpdatingOrder = true;
     nextBtn.disabled = true;
     resultSku.disabled = true;
+    loadingOverlay.classList.add("active");
+    loadingOverlay.setAttribute("aria-hidden", "false");
 
     try {
       const orderNumber = currentOrderRows[0][orderKey];
@@ -281,12 +277,18 @@ window.addEventListener("DOMContentLoaded", async function () {
         );
       }
 
+      loadingOverlay.classList.remove("active");
+      loadingOverlay.setAttribute("aria-hidden", "true");
       showSuccessPopup("Pedido separado com sucesso!");
     } catch (error) {
       console.error("Erro ao atualizar o status do pedido:", error);
+      loadingOverlay.classList.remove("active");
+      loadingOverlay.setAttribute("aria-hidden", "true");
       nextBtn.textContent = "Tentar novamente";
       showErrorPopup(error.message);
     } finally {
+      loadingOverlay.classList.remove("active");
+      loadingOverlay.setAttribute("aria-hidden", "true");
       isUpdatingOrder = false;
       nextBtn.disabled = false;
       resultSku.disabled = false;
@@ -310,7 +312,6 @@ window.addEventListener("DOMContentLoaded", async function () {
       `${completedQuantity}/${totalOrderQuantity} un.`;
 
     if (currentRowCompletedQuantity < Number(row[quantityKey])) {
-      updateQuantityProgress(row);
       resultSku.value = "";
       resultSku.focus();
       return;

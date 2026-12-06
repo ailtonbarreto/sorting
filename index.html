@@ -15,6 +15,10 @@
   
   <main id="homeContainer" class="home-container">
 
+    <div id="loadingOverlay" class="loading-overlay" aria-hidden="true">
+      <div class="loading-spinner" role="status" aria-label="Aguardando resposta da API"></div>
+    </div>
+
     <div id="errorPopup" class="popup" aria-hidden="true">
       <div class="popup-content">
         <span class="material-symbols-outlined" id="cls_icon">close</span>
@@ -48,7 +52,7 @@
 
         <div id="itemContainer" style="display: none;">
           <span style="display: block; color: #94a3b8; font-size: 0.95rem; margin-bottom: 10px;">Item</span>
-          <strong id="resultQuantity" style="display: block; color: white; margin-bottom: 10px;">Qtd. a separar: 0</strong>
+          <strong id="resultQuantity" style="display: block; color: white; margin-bottom: 10px;">0/1</strong>
           <input id="resultSku" type="text" placeholder="Carregando item..." autocomplete="off" />
         </div>
 
